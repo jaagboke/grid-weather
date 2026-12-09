@@ -76,7 +76,13 @@ export function ukClock(ms: number): string {
 
 // ---------- building frames ----------
 
-export function buildDay(isoDate: string, carbon: RawCarbonPeriod[], fuel: RawFuelRow[], nowMs = Date.now()): Day {
+export function buildDay(
+  isoDate: string,
+  carbon: RawCarbonPeriod[],
+  fuel: RawFuelRow[],
+  nowMs = Date.now(),
+  forecast = false,
+): Day {
   const [start, end] = ukDayBounds(isoDate);
 
   const generation = new Map<number, Record<string, number>>();
@@ -102,7 +108,7 @@ export function buildDay(isoDate: string, carbon: RawCarbonPeriod[], fuel: RawFu
 
   for (const period of carbon) {
     const t = Date.parse(period.from);
-    if (t < start || t >= end || t > nowMs) continue;
+    if (t < start || t >= end || (!forecast && t > nowMs)) continue;
 
     const regions: Record<string, RegionState> = {};
     let gb: RegionState | null = null;
@@ -140,11 +146,11 @@ export function buildDay(isoDate: string, carbon: RawCarbonPeriod[], fuel: RawFu
 
   // Elexon publishes a little later than NESO, so the newest half-hour of a live day
   // can be missing its generation data. Drop it until it arrives.
-  while (frames.length > 1 && Object.keys(frames[frames.length - 1].generation_gw).length === 0) {
+  while (!forecast && frames.length > 1 && Object.keys(frames[frames.length - 1].generation_gw).length === 0) {
     frames.pop();
   }
 
-  return { date: isoDate, periods: frames.length, region_names: regionNames, frames };
+  return { date: isoDate, periods: frames.length, region_names: regionNames, frames, forecast };
 }
 
 // ---------- fetching ----------
@@ -180,4 +186,12 @@ export async function loadDay(isoDate: string, nowMs = Date.now()): Promise<Day>
   const [carbonBody, fuelBody] = await Promise.all([getJson(carbonUrl), getJson(fuelUrl)]);
   const fuelRows: RawFuelRow[] = Array.isArray(fuelBody) ? fuelBody : (fuelBody.data ?? []);
   return buildDay(isoDate, carbonBody.data ?? [], fuelRows, nowMs);
+}
+
+// Tomorrow: NESO's regional carbon forecast only. Elexon has no fuel-by-fuel or
+// interconnector forecast, so those parts of the screen use NESO's forecast mix instead.
+export async function loadForecastDay(isoDate: string): Promise<Day> {
+  const [start, end] = ukDayBounds(isoDate);
+  const body = await getJson(`${CARBON_API}/${stamp(start)}/${stamp(end)}`);
+  return buildDay(isoDate, body.data ?? [], [], Date.now(), true);
 }

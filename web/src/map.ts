@@ -125,13 +125,17 @@ export function createMap(svgEl: SVGSVGElement, regions: GeoJSON.FeatureCollecti
       return `${d.properties!.area}: ${region ? region.intensity : "no data"} g/kWh`;
     });
 
-    // wind: stronger output = more visible, faster streaks
-    const windGw = frame.generation_gw.wind ?? 0;
-    const strength = Math.min(windGw / 15, 1);
+    // wind: stronger output = more visible, faster streaks.
+    // Forecast days have no GW figures, so use NESO's forecast wind share instead.
+    const windGw = frame.generation_gw.wind;
+    const windShare = frame.gb?.mix.wind ?? 0;
+    const strength = windGw !== undefined ? Math.min(windGw / 15, 1) : Math.min(windShare / 50, 1);
     wind
       .style("opacity", 0.15 + 0.85 * strength)
       .style("--wind-speed", `${(6 - 4.5 * strength).toFixed(2)}s`);
-    windLabel.text(`Wind ${windGw.toFixed(1)} GW`);
+    windLabel.text(windGw !== undefined ? `Wind ${windGw.toFixed(1)} GW` : `Wind ${Math.round(windShare)}% (forecast)`);
+
+    linkLayer.style("display", frame.interconnectors.length ? "inline" : "none");
 
     // interconnectors, merged by country
     const byCountry = new Map<string, Interconnector>();

@@ -1,8 +1,8 @@
 import * as d3 from "d3";
 import "./style.css";
-import { loadDay, loadRegions, ukClock, ukDate } from "./data";
+import { loadDay, loadForecastDay, loadRegions, ukClock, ukDate } from "./data";
 import { createMap } from "./map";
-import { buildStrip, updateNow } from "./panel";
+import { buildStrip, greenestWindow, updateNow } from "./panel";
 import { describe } from "./ticker";
 import type { Frame } from "./types";
 
@@ -14,8 +14,14 @@ function formatDate(isoDate: string): string {
     .toUpperCase();
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 function yesterday(): string {
-  return ukDate(Date.now() - 24 * 60 * 60 * 1000);
+  return ukDate(Date.now() - DAY_MS);
+}
+
+function tomorrow(): string {
+  return ukDate(Date.now() + DAY_MS);
 }
 
 function showError(message: string) {
@@ -43,31 +49,33 @@ async function showFamousDays() {
 
 async function main() {
   const params = new URLSearchParams(location.search);
-  const live = !params.has("date");
-  const date = live ? ukDate() : params.get("date")!;
+  const forecast = params.has("forecast");
+  const live = !forecast && !params.has("date");
+  const date = forecast ? tomorrow() : live ? ukDate() : params.get("date")!;
 
   // header tabs and mode label
   document.querySelector<HTMLAnchorElement>("#tab-replay")!.href = `?date=${yesterday()}`;
-  d3.select(live ? "#tab-live" : "#tab-replay").classed("active", true).attr("aria-current", "page");
-  d3.select("#mode").text(live ? "LIVE" : "REPLAY");
+  const activeTab = forecast ? "#tab-forecast" : live ? "#tab-live" : "#tab-replay";
+  d3.select(activeTab).classed("active", true).attr("aria-current", "page");
+  d3.select("#mode").text(forecast ? "FORECAST" : live ? "LIVE" : "REPLAY");
   d3.select(".live-dot").attr("hidden", live ? null : true);
   d3.select("#date").text(formatDate(date));
 
   const dayInput = document.querySelector<HTMLInputElement>("#day")!;
   dayInput.value = date;
-  dayInput.max = ukDate();
+  if (!forecast) dayInput.max = ukDate();
   dayInput.addEventListener("change", () => {
     if (dayInput.value) location.search = `?date=${dayInput.value}`;
   });
 
   showFamousDays();
-  d3.select("#ticker-text").text("Loading data from NESO and Elexon…");
+  d3.select("#ticker-text").text(forecast ? "Loading NESO's forecast…" : "Loading data from NESO and Elexon…");
 
   let regions: GeoJSON.FeatureCollection | undefined;
   let frames: Frame[] = [];
   let regionNames: Record<string, string> = {};
   try {
-    const [geo, day] = await Promise.all([loadRegions(), loadDay(date)]);
+    const [geo, day] = await Promise.all([loadRegions(), forecast ? loadForecastDay(date) : loadDay(date)]);
     regions = geo;
     frames = day.frames;
     regionNames = day.region_names;
@@ -121,9 +129,9 @@ async function main() {
     const frame = frames[i];
 
     map.update(frame, animate ? stepMs : 0);
-    updateNow(frame);
+    updateNow(frame, forecast);
 
-    const story = describe(frame, regionNames);
+    const story = describe(frame, regionNames, forecast);
     d3.select("#ticker-tag").text(live && i === frames.length - 1 ? "LIVE" : story.tag);
     d3.select("#ticker-text").text(story.text);
 
@@ -192,6 +200,16 @@ async function main() {
 
   setTimeline();
   render(live ? frames.length - 1 : 0, false);
+
+  d3.select("#glance-title").text(
+    forecast ? "Tomorrow at a glance, every three hours" : "The day at a glance, every three hours",
+  );
+  const best = live ? null : greenestWindow(frames);
+  if (best) {
+    d3.select("#greenest")
+      .attr("hidden", null)
+      .text(`Greenest 3 hours${forecast ? " tomorrow" : ""}: ${best.from}–${best.to} · avg ${best.average} g/kWh`);
+  }
 
   if (live) {
     window.setInterval(async () => {

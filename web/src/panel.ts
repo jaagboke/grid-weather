@@ -20,8 +20,24 @@ const LABELS: Record<string, string> = {
 
 const gw = (value: number | undefined) => (value === undefined ? "–" : `${value.toFixed(1)} GW`);
 
-export function updateNow(frame: Frame) {
+const pct = (value: number | undefined) => (value === undefined ? "–" : `${Math.round(value)}%`);
+
+export function updateNow(frame: Frame, forecast = false) {
   d3.select("#gb-intensity").text(frame.gb ? frame.gb.intensity : "–");
+  d3.select("#now-title").text(forecast ? "FORECAST MIX" : "RIGHT NOW");
+
+  if (forecast) {
+    const mix = frame.gb?.mix ?? {};
+    fillList([
+      ["Wind", pct(mix.wind)],
+      ["Gas", pct(mix.gas)],
+      ["Nuclear", pct(mix.nuclear)],
+      ["Solar", pct(mix.solar)],
+      ["Biomass", pct(mix.biomass)],
+      ["Imports", pct(mix.imports)],
+    ]);
+    return;
+  }
 
   const netMw = frame.interconnectors.reduce((sum, ic) => sum + ic.flow_mw, 0);
   const rows: [string, string][] = [
@@ -33,12 +49,31 @@ export function updateNow(frame: Frame) {
     [netMw >= 0 ? "Net imports" : "Net exports", frame.interconnectors.length ? gw(Math.abs(netMw) / 1000) : "–"],
   ];
 
+  fillList(rows);
+}
+
+function fillList(rows: [string, string][]) {
   const list = d3.select("#now-list");
   list.selectAll("*").remove();
   for (const [label, value] of rows) {
     list.append("dt").text(label);
     list.append("dd").text(value);
   }
+}
+
+// The cleanest stretch of the day, e.g. for "best time to run the washing machine".
+export function greenestWindow(frames: Frame[], length = 6): { from: string; to: string; average: number } | null {
+  let best: { from: string; to: string; average: number } | null = null;
+  for (let i = 0; i + length <= frames.length; i++) {
+    const slice = frames.slice(i, i + length);
+    if (slice.some((f) => !f.gb)) continue;
+    const average = slice.reduce((sum, f) => sum + f.gb!.intensity, 0) / length;
+    if (!best || average < best.average) {
+      const last = frames[i + length] ?? null;
+      best = { from: slice[0].local, to: last ? last.local : "24:00", average: Math.round(average) };
+    }
+  }
+  return best;
 }
 
 function dominantSource(frame: Frame): string {

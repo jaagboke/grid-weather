@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Grid Weather</title>
+    <meta name="description" content="A weather forecast for Britain's electricity: live and historic regional carbon intensity, interconnector flows and tomorrow's forecast, played back as a time-lapse map." />
+    <meta property="og:title" content="Grid Weather" />
+    <meta property="og:description" content="Britain's electricity, presented like the weather. Live, any past day, or tomorrow." />
+    <meta property="og:type" content="website" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
@@ -16,7 +20,7 @@
       <nav class="tabs" aria-label="Mode">
         <a class="tab" id="tab-live" href="./">Live</a>
         <a class="tab" id="tab-replay" href="?date=">Replay a day</a>
-        <button class="tab" disabled title="Coming soon">Tomorrow's forecast</button>
+        <a class="tab" id="tab-forecast" href="?forecast">Tomorrow's forecast</a>
       </nav>
       <button class="export" disabled title="Coming soon">Export 15s clip</button>
     </header>
@@ -31,7 +35,7 @@
         </div>
 
         <aside class="now">
-          <span class="now-title">RIGHT NOW</span>
+          <span class="now-title" id="now-title">RIGHT NOW</span>
           <div class="now-gb">
             <span id="gb-intensity">–</span>
             <span class="now-unit">g CO₂/kWh across GB</span>
@@ -68,7 +72,10 @@
       </section>
 
       <section class="glance">
-        <h2>The day at a glance, every three hours</h2>
+        <div class="glance-head">
+          <h2 id="glance-title">The day at a glance, every three hours</h2>
+          <span id="greenest" hidden></span>
+        </div>
         <div id="strip"></div>
       </section>
 
@@ -80,8 +87,16 @@
       <p id="error" class="error" hidden></p>
 
       <footer class="foot">
-        Data: NESO Carbon Intensity API (regional estimates) · Elexon Insights FUELHH (transmission-metered generation and interconnectors).
-        Solar is estimated by NESO and not in Elexon's metered totals.
+        <p>
+          Data: NESO Carbon Intensity API (regional estimates and forecasts) · Elexon Insights FUELHH
+          (transmission-metered generation and interconnectors). Solar is estimated by NESO and isn't in
+          Elexon's metered totals.
+        </p>
+        <p>
+          Contains BMRS data © Elexon Limited copyright and database right 2026. Contains data from the
+          National Energy System Operator, licensed under the NESO Open Data Licence. Region boundaries: NESO.
+        </p>
+        <p>Built by <a href="https://jideagboke.com">Jide Agboke</a>.</p>
       </footer>
     </main>
 

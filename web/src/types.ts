@@ -23,4 +23,5 @@ export interface Day {
   periods: number;
   region_names: Record<string, string>;
   frames: Frame[];
+  forecast: boolean;
 }

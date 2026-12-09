@@ -1,0 +1,67 @@
+body {
+  margin: 0;
+  background: #06101f;
+  color: #f8fafc;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+#app {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+#stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #0c2340;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  padding: 16px 0;
+  box-sizing: border-box;
+}
+
+#map svg {
+  height: 100%;
+  width: auto;
+}
+
+.bug {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 20px 16px;
+  background: rgba(6, 16, 31, 0.85);
+  border-radius: 8px;
+  border-top: 4px solid #38bdf8;
+}
+
+.brand {
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.14em;
+}
+
+.mode {
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: #93c5fd;
+}
+
+#clock {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 44px;
+  font-weight: 500;
+  line-height: 1.1;
+}

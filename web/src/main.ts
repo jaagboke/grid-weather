@@ -201,9 +201,7 @@ async function main() {
   setTimeline();
   render(live ? frames.length - 1 : 0, false);
 
-  d3.select("#glance-title").text(
-    forecast ? "Tomorrow at a glance, every three hours" : "The day at a glance, every three hours",
-  );
+  d3.select("#glance-title").text(forecast ? "Tomorrow at a glance" : "The day at a glance");
   const best = live ? null : greenestWindow(frames);
   if (best) {
     d3.select("#greenest")

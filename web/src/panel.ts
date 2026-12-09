@@ -12,11 +12,25 @@ const ICONS: Record<string, string> = {
 };
 
 const LABELS: Record<string, string> = {
-  wind: "Windy",
-  solar: "Sunny",
-  gas: "Gas-heavy",
-  nuclear: "Nuclear-led",
+  wind: "Wind",
+  solar: "Solar",
+  gas: "Gas",
+  nuclear: "Nuclear",
 };
+
+const MIX_COLOURS: [string, string][] = [
+  ["wind", "#3b82f6"],
+  ["gas", "#ea580c"],
+  ["nuclear", "#8b5cf6"],
+  ["solar", "#eab308"],
+];
+
+function mixShares(frame: Frame): { fuel: string; share: number; colour: string }[] {
+  const mix = frame.gb?.mix ?? {};
+  const main = MIX_COLOURS.map(([fuel, colour]) => ({ fuel, share: mix[fuel] ?? 0, colour }));
+  const other = Math.max(0, 100 - main.reduce((sum, m) => sum + m.share, 0));
+  return [...main, { fuel: "other", share: other, colour: "#94a3b8" }];
+}
 
 const gw = (value: number | undefined) => (value === undefined ? "–" : `${value.toFixed(1)} GW`);
 
@@ -100,7 +114,18 @@ export function buildStrip(frames: Frame[], onPick: (index: number) => void) {
 
   buttons.append("span").attr("class", "slot-time").text((i) => frames[i].local);
   buttons.append("span").html((i) => ICONS[dominantSource(frames[i])]);
-  buttons.append("span").attr("class", "slot-label").text((i) => LABELS[dominantSource(frames[i])]);
+    buttons
+    .append("span")
+    .attr("class", "slot-label")
+    .text((i) => {
+      const source = dominantSource(frames[i]);
+      return `${LABELS[source]} ${Math.round(frames[i].gb?.mix[source] ?? 0)}%`;
+    });
+
+  buttons.attr("title", (i) => {
+    const parts = mixShares(frames[i]).map((m) => `${m.fuel} ${Math.round(m.share)}%`);
+    return `${frames[i].local} · biggest source shown. Full mix: ${parts.join(", ")}`;
+  });
   buttons
     .append("span")
     .attr("class", "slot-chip")

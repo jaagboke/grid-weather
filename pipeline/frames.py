@@ -2,6 +2,7 @@ import json
 import sys
 from datetime import date
 from pathlib import Path
+from datetime import date, timedelta
 
 from carbon import utc_bounds
 from store import connect
@@ -94,22 +95,31 @@ def build_day(con, day):
     }
 
 
+def write_index():
+    days = sorted(p.stem for p in OUT_DIR.glob("*.json") if p.stem != "index")
+    (OUT_DIR / "index.json").write_text(json.dumps({"days": days}))
+    return days
+
+
 def main():
-    day = date.fromisoformat(sys.argv[1])
+    start = date.fromisoformat(sys.argv[1])
+    end = date.fromisoformat(sys.argv[2]) if len(sys.argv) == 3 else start
+
     con = connect()
-    result = build_day(con, day)
-
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    path = OUT_DIR / f"{day.isoformat()}.json"
-    path.write_text(json.dumps(result))
-    print(f"wrote {path.name}: {result['periods']} frames, {path.stat().st_size // 1024} KB")
 
-    evening = next(f for f in result["frames"] if f["local"] == "17:30")
-    print("17:30 GB intensity:", evening["gb"]["intensity"])
-    print("17:30 generation:", evening["generation_gw"])
-    for ic in sorted(evening["interconnectors"], key=lambda i: -i["flow_mw"]):
-        print(f"  {ic['country']:17} {ic['flow_mw']:>6} MW  {ic['state']}")
+    day = start
+    while day <= end:
+        result = build_day(con, day)
+        if result["periods"] == 0:
+            print(f"{day}: nothing in the database, skipped (run run.py for it first)")
+        else:
+            path = OUT_DIR / f"{day.isoformat()}.json"
+            path.write_text(json.dumps(result))
+            print(f"{day}: {result['periods']} frames")
+        day += timedelta(days=1)
 
-
+    days = write_index()
+    print(f"index.json: {len(days)} days, {days[0]} to {days[-1]}")
 if __name__ == "__main__":
     main()

@@ -5,19 +5,86 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Grid Weather</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
-    <div id="app">
-      <div id="stage">
-        <div id="map"></div>
+    <header class="topbar">
+      <span class="logo">GRID WEATHER</span>
+      <nav class="tabs" aria-label="Mode">
+        <a class="tab" id="tab-live" href="./">Live</a>
+        <a class="tab" id="tab-replay" href="?date=">Replay a day</a>
+        <button class="tab" disabled title="Coming soon">Tomorrow's forecast</button>
+      </nav>
+      <button class="export" disabled title="Coming soon">Export 15s clip</button>
+    </header>
+
+    <main class="page">
+      <section id="stage" aria-label="Map of Great Britain's electricity">
+        <svg id="map" viewBox="0 0 1600 900" role="img" aria-label="Regional carbon intensity and interconnector flows"></svg>
+
         <div class="bug">
-          <span class="brand">GRID WEATHER</span>
-          <span class="mode">REPLAY · <span id="date"></span></span>
-          <span id="clock"></span>
+          <span class="bug-mode"><span class="live-dot" hidden></span><span id="mode">REPLAY</span> · <span id="date"></span></span>
+          <span id="clock">--:--</span>
         </div>
-      </div>
-    </div>
+
+        <aside class="now">
+          <span class="now-title">RIGHT NOW</span>
+          <div class="now-gb">
+            <span id="gb-intensity">–</span>
+            <span class="now-unit">g CO₂/kWh across GB</span>
+          </div>
+          <dl id="now-list"></dl>
+          <span class="now-title legend-title">CARBON g/kWh</span>
+          <div class="legend-bar"></div>
+          <div class="legend-scale"><span>0</span><span>150</span><span>300+</span></div>
+        </aside>
+
+        <div class="ticker">
+          <span id="ticker-tag">TONIGHT</span>
+          <span id="ticker-text"></span>
+        </div>
+      </section>
+
+      <section class="controls" aria-label="Playback">
+        <button id="play" aria-label="Play">
+          <svg id="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>
+          <svg id="icon-pause" class="off" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+        </button>
+        <div class="timeline">
+          <input id="scrub" type="range" min="0" max="47" value="0" step="1" aria-label="Time of day" />
+          <div class="ticks"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+        </div>
+        <label class="field">Day<input id="day" type="date" /></label>
+        <label class="field">Speed
+          <select id="speed">
+            <option value="1250">1 day in 60s</option>
+            <option value="625" selected>1 day in 30s</option>
+            <option value="312">1 day in 15s</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="glance">
+        <h2>The day at a glance, every three hours</h2>
+        <div id="strip"></div>
+      </section>
+
+      <section class="famous" hidden>
+        <span class="famous-title">Famous days</span>
+        <div id="famous"></div>
+      </section>
+
+      <p id="error" class="error" hidden></p>
+
+      <footer class="foot">
+        Data: NESO Carbon Intensity API (regional estimates) · Elexon Insights FUELHH (transmission-metered generation and interconnectors).
+        Solar is estimated by NESO and not in Elexon's metered totals.
+      </footer>
+    </main>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

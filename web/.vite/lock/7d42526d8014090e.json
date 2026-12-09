@@ -1,0 +1,14 @@
+{
+  "command": "dev",
+  "root": "/Users/olajideagboke/Desktop/Data Engineering - Projects/grid-weather/web",
+  "configFile": null,
+  "mode": "development",
+  "pid": 4944,
+  "startTime": "darwin:Wed Dec  9 11:36:24 2026",
+  "urls": {
+    "local": [
+      "http://localhost:5173/"
+    ],
+    "network": []
+  }
+}

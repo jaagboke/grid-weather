@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS interconnector_flows (
 def connect():
     DB_PATH.parent.mkdir(exist_ok=True)
     con = duckdb.connect(str(DB_PATH))
+    con.execute("SET TimeZone = 'UTC'")
     con.execute(SCHEMA)
     return con
 
